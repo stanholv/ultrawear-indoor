@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { supabase } from '../lib/supabase';
+import { haalAlleRijen } from '../lib/haalAlleRijen';
 import { AggregatedStats, SpelerStat, vandaagISO, isGespeeld, teltVoorStats } from '../lib/types';
 import { seizoenVanWedstrijd } from '../lib/seizoen';
 import { useSeizoen } from './useSeizoen';
@@ -13,24 +14,7 @@ const isGespeeldeStat = (s: SpelerStat): boolean => {
   return !!datum && datum <= vandaagISO() && !s.wedstrijden?.forfait && teltVoorStats(s.wedstrijden?.type);
 };
 
-// Supabase geeft per verzoek maximaal 1000 rijen terug. Sinds het archief
-// (oude seizoenen) zijn er meer spelersregels dan dat, dus halen we ze in
-// pagina's op — anders vallen er willekeurig stats weg, ook van dit seizoen.
-const PAGINA = 1000;
-const haalAlleStatsOp = async (select: string): Promise<SpelerStat[]> => {
-  const alles: SpelerStat[] = [];
-  for (let van = 0; ; van += PAGINA) {
-    const { data, error } = await supabase
-      .from('speler_stats')
-      .select(select)
-      .order('id')
-      .range(van, van + PAGINA - 1);
-    if (error) throw error;
-    const rijen = (data || []) as unknown as SpelerStat[];
-    alles.push(...rijen);
-    if (rijen.length < PAGINA) return alles;
-  }
-};
+const haalAlleStatsOp = (select: string) => haalAlleRijen<SpelerStat>('speler_stats', select);
 
 // Hoort deze stat bij het opgegeven seizoen?
 const isSeizoenStat = (s: SpelerStat, seizoen: string): boolean =>
