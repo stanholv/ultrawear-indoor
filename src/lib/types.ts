@@ -152,6 +152,7 @@ export const SPELERS = [
   'Elias',
   'Toby',
   'Pieter',
+  'Alexander',
 ] as const;
 
 export type SpelerNaam = typeof SPELERS[number];
