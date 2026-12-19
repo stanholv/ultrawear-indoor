@@ -13,6 +13,25 @@ const isGespeeldeStat = (s: SpelerStat): boolean => {
   return !!datum && datum <= vandaagISO() && !s.wedstrijden?.forfait && teltVoorStats(s.wedstrijden?.type);
 };
 
+// Supabase geeft per verzoek maximaal 1000 rijen terug. Sinds het archief
+// (oude seizoenen) zijn er meer spelersregels dan dat, dus halen we ze in
+// pagina's op — anders vallen er willekeurig stats weg, ook van dit seizoen.
+const PAGINA = 1000;
+const haalAlleStatsOp = async (select: string): Promise<SpelerStat[]> => {
+  const alles: SpelerStat[] = [];
+  for (let van = 0; ; van += PAGINA) {
+    const { data, error } = await supabase
+      .from('speler_stats')
+      .select(select)
+      .order('id')
+      .range(van, van + PAGINA - 1);
+    if (error) throw error;
+    const rijen = (data || []) as unknown as SpelerStat[];
+    alles.push(...rijen);
+    if (rijen.length < PAGINA) return alles;
+  }
+};
+
 // Hoort deze stat bij het opgegeven seizoen?
 const isSeizoenStat = (s: SpelerStat, seizoen: string): boolean =>
   seizoenVanWedstrijd({ seizoen: s.wedstrijden?.seizoen, datum: s.wedstrijden?.datum }) === seizoen;
@@ -46,10 +65,7 @@ export const useStats = () => {
   const loadStats = useCallback(async ({ silent = false }: { silent?: boolean } = {}) => {
     try {
       if (!silent) setLoading(true);
-      const { data, error: fetchError } = await supabase
-        .from('speler_stats').select('*, wedstrijden(datum, forfait, seizoen, type)');
-      if (fetchError) throw fetchError;
-      setRawStats(data || []);
+      setRawStats(await haalAlleStatsOp('*, wedstrijden(datum, forfait, seizoen, type)'));
       setError(null);
     } catch (err: any) {
       setError(err.message);
@@ -77,12 +93,11 @@ export const useFilteredStats = (filter: 'all' | 'competitie' | 'beker') => {
 
   const loadStats = useCallback(async () => {
     setLoading(true);
-    let query = supabase
-      .from('speler_stats')
-      .select('*, wedstrijden(type, datum, forfait, seizoen)');
-
-    const { data } = await query;
-    setRawStats(data || []);
+    try {
+      setRawStats(await haalAlleStatsOp('*, wedstrijden(type, datum, forfait, seizoen)'));
+    } catch {
+      setRawStats([]);
+    }
     setLoading(false);
   }, []);
 
