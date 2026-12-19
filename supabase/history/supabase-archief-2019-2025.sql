@@ -27,7 +27,7 @@ WITH w AS (
   ON CONFLICT ON CONSTRAINT unique_wedstrijd DO NOTHING RETURNING id
 )
 INSERT INTO speler_stats (wedstrijd_id, speler_naam, aanwezig, doelpunten, penalty, corner)
-SELECT w.id, v.* FROM w, (VALUES ('Mathieu', true, 1, 0, 0), ('Slekke', true, 1, 0, 0), ('Stan', true, 1, 0, 0)) AS v(speler_naam, aanwezig, doelpunten, penalty, corner);
+SELECT w.id, v.* FROM w, (VALUES ('Werre', true, 1, 0, 0), ('Slekke', true, 1, 0, 0), ('Stan', true, 1, 0, 0)) AS v(speler_naam, aanwezig, doelpunten, penalty, corner);
 WITH w AS (
   INSERT INTO wedstrijden (datum, tijd, thuisploeg, uitploeg, uitslag, thuisscore, uitscore, type, forfait, owngoals, seizoen, opmerkingen)
   VALUES ('2019-12-09', '20:00', 'Sportvrienden Kuurne', 'Ultrawear Indoor', '5-5', 5, 5, 'competitie', false, 0, '2019-2020', 'Geïmporteerd uit Topschutters 2020.xlsx; datum geschat')
@@ -64,14 +64,14 @@ WITH w AS (
   ON CONFLICT ON CONSTRAINT unique_wedstrijd DO NOTHING RETURNING id
 )
 INSERT INTO speler_stats (wedstrijd_id, speler_naam, aanwezig, doelpunten, penalty, corner)
-SELECT w.id, v.* FROM w, (VALUES ('Mathieu', true, 1, 0, 0), ('Slekke', true, 3, 0, 0), ('Wanny', true, 2, 0, 0)) AS v(speler_naam, aanwezig, doelpunten, penalty, corner);
+SELECT w.id, v.* FROM w, (VALUES ('Werre', true, 1, 0, 0), ('Slekke', true, 3, 0, 0), ('Wanny', true, 2, 0, 0)) AS v(speler_naam, aanwezig, doelpunten, penalty, corner);
 WITH w AS (
   INSERT INTO wedstrijden (datum, tijd, thuisploeg, uitploeg, uitslag, thuisscore, uitscore, type, forfait, owngoals, seizoen, opmerkingen)
   VALUES ('2020-10-05', '20:00', 'Ultrawear Indoor', 'Hollywood', '17-2', 17, 2, 'competitie', false, 0, '2020-2021', 'Geïmporteerd uit Topschutters 2021.ods; datum geschat')
   ON CONFLICT ON CONSTRAINT unique_wedstrijd DO NOTHING RETURNING id
 )
 INSERT INTO speler_stats (wedstrijd_id, speler_naam, aanwezig, doelpunten, penalty, corner)
-SELECT w.id, v.* FROM w, (VALUES ('Didier', true, 5, 0, 0), ('Mathieu', true, 1, 0, 0), ('Rette', true, 4, 0, 0), ('Slekke', true, 4, 0, 0), ('Vik', true, 3, 0, 0)) AS v(speler_naam, aanwezig, doelpunten, penalty, corner);
+SELECT w.id, v.* FROM w, (VALUES ('Didier', true, 5, 0, 0), ('Werre', true, 1, 0, 0), ('Rette', true, 4, 0, 0), ('Slekke', true, 4, 0, 0), ('Vik', true, 3, 0, 0)) AS v(speler_naam, aanwezig, doelpunten, penalty, corner);
 WITH w AS (
   INSERT INTO wedstrijden (datum, tijd, thuisploeg, uitploeg, uitslag, thuisscore, uitscore, type, forfait, owngoals, seizoen, opmerkingen)
   VALUES ('2020-10-19', '20:00', 'Vitesse Deerlijk', 'Ultrawear Indoor', '7-3', 7, 3, 'competitie', false, 0, '2020-2021', 'Geïmporteerd uit Topschutters 2021.ods; datum geschat')
@@ -85,7 +85,7 @@ WITH w AS (
   ON CONFLICT ON CONSTRAINT unique_wedstrijd DO NOTHING RETURNING id
 )
 INSERT INTO speler_stats (wedstrijd_id, speler_naam, aanwezig, doelpunten, penalty, corner)
-SELECT w.id, v.* FROM w, (VALUES ('Lukas', true, 1, 0, 0), ('Mathieu', true, 1, 0, 0), ('Wanny', true, 4, 0, 0)) AS v(speler_naam, aanwezig, doelpunten, penalty, corner);
+SELECT w.id, v.* FROM w, (VALUES ('Lukas', true, 1, 0, 0), ('Werre', true, 1, 0, 0), ('Wanny', true, 4, 0, 0)) AS v(speler_naam, aanwezig, doelpunten, penalty, corner);
 INSERT INTO wedstrijden (datum, tijd, thuisploeg, uitploeg, uitslag, thuisscore, uitscore, type, forfait, owngoals, seizoen, opmerkingen)
   VALUES ('2020-11-16', '20:00', 'Ultrawear Indoor', 'MVC Njisten', '10-0', 10, 0, 'competitie', true, 0, '2020-2021', 'Geïmporteerd uit Topschutters 2021.ods; datum geschat; forfait')
   ON CONFLICT ON CONSTRAINT unique_wedstrijd DO NOTHING RETURNING id;
@@ -95,7 +95,7 @@ WITH w AS (
   ON CONFLICT ON CONSTRAINT unique_wedstrijd DO NOTHING RETURNING id
 )
 INSERT INTO speler_stats (wedstrijd_id, speler_naam, aanwezig, doelpunten, penalty, corner)
-SELECT w.id, v.* FROM w, (VALUES ('Mathieu', true, 2, 0, 0), ('Mats', true, 1, 0, 0), ('Rette', true, 1, 0, 0), ('Vik', true, 3, 0, 0)) AS v(speler_naam, aanwezig, doelpunten, penalty, corner);
+SELECT w.id, v.* FROM w, (VALUES ('Werre', true, 2, 0, 0), ('Mats', true, 1, 0, 0), ('Rette', true, 1, 0, 0), ('Vik', true, 3, 0, 0)) AS v(speler_naam, aanwezig, doelpunten, penalty, corner);
 WITH w AS (
   INSERT INTO wedstrijden (datum, tijd, thuisploeg, uitploeg, uitslag, thuisscore, uitscore, type, forfait, owngoals, seizoen, opmerkingen)
   VALUES ('2020-12-14', '20:00', 'La Belle Fleur', 'Ultrawear Indoor', '3-7', 3, 7, 'competitie', false, 0, '2020-2021', 'Geïmporteerd uit Topschutters 2021.ods; datum geschat')

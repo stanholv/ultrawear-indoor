@@ -8,13 +8,17 @@ import { useSpelers } from '../hooks/useSpelers';
 export const SpelersPage = () => {
   const navigate = useNavigate();
   const { profiles, loading: profilesLoading } = useProfiles();
-  const { stats, loading: statsLoading } = useStats();
+  const { stats, allTime, loading: statsLoading } = useStats();
   const { actieveNamen, loading: spelersLoading } = useSpelers();
 
   const loading = profilesLoading || statsLoading || spelersLoading;
 
   // Toon de actieve selectie plus iedereen die dit seizoen stats heeft.
   const namen = Array.from(new Set([...actieveNamen, ...stats.map(s => s.speler_naam)])).sort();
+
+  // Oud-spelers: wie ooit stats had, maar niet in de actieve selectie zit en
+  // dit seizoen niet speelde. Gesorteerd op all-time goals.
+  const oudSpelers = allTime.filter(c => !namen.includes(c.speler_naam));
 
   const spelers = namen.map((naam: string) => {
     const profile = profiles.find((p: any) => p.speler_naam === naam);
@@ -45,7 +49,7 @@ export const SpelersPage = () => {
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: index * 0.02 }}
-            onClick={() => navigate(`/spelers/${naam.toLowerCase()}`)}
+            onClick={() => navigate(`/spelers/${encodeURIComponent(naam.toLowerCase())}`)}
             whileHover={{ y: -2 } as any}
             whileTap={{ scale: 0.98 }}
             style={{
@@ -95,6 +99,38 @@ export const SpelersPage = () => {
           </motion.div>
         ))}
       </div>
+
+      {oudSpelers.length > 0 && (
+        <>
+          <div className="section-head">
+            <span className="section-title">Oud-spelers</span>
+            <span className="section-rule" />
+          </div>
+          <div style={{ borderTop: '2px solid var(--color-text-primary)' }}>
+            {oudSpelers.map(c => {
+              const seizoenen = c.seizoenen.map(s => s.seizoen).sort();
+              const periode = seizoenen.length === 1
+                ? seizoenen[0].replace('-', '–')
+                : `${seizoenen[0].slice(0, 4)}–${seizoenen[seizoenen.length - 1].slice(-4)}`;
+              return (
+                <div
+                  key={c.speler_naam}
+                  onClick={() => navigate(`/spelers/${encodeURIComponent(c.speler_naam.toLowerCase())}`)}
+                  style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--spacing-md)', padding: 'var(--spacing-sm) 0', borderBottom: '1px solid var(--color-line)', cursor: 'pointer' }}
+                >
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, textTransform: 'uppercase', fontSize: '1.15rem', lineHeight: 1.1 }}>{c.speler_naam}</div>
+                    <div style={{ fontFamily: 'var(--font-cond)', textTransform: 'uppercase', letterSpacing: '0.05em', fontSize: '0.72rem', color: 'var(--color-text-secondary)' }}>
+                      {periode} · <strong style={{ color: 'var(--color-text-primary)' }}>{c.totaal.doelpunten}</strong> goals · <strong style={{ color: 'var(--color-text-primary)' }}>{c.totaal.aanwezig}</strong> matchen
+                    </div>
+                  </div>
+                  <ChevronRight size={18} style={{ color: 'var(--color-text-tertiary)', flexShrink: 0 }} />
+                </div>
+              );
+            })}
+          </div>
+        </>
+      )}
     </div>
   );
 };

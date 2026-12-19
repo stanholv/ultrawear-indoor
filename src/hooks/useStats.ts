@@ -66,8 +66,37 @@ export const useStats = () => {
     [rawStats, seizoen],
   );
 
-  return { stats, loading, error, refetch: loadStats };
+  // Carrière over alle seizoenen heen (zelfde criteria als de seizoensstats),
+  // gesorteerd op goals — de index is dus de all-time topschuttersplaats.
+  const allTime = useMemo<SpelerCarriere[]>(() => {
+    const gespeeld = rawStats.filter(isGespeeldeStat);
+    const perSpeler: Record<string, SpelerStat[]> = {};
+    gespeeld.forEach(s => { (perSpeler[s.speler_naam] ||= []).push(s); });
+    return Object.entries(perSpeler)
+      .map(([naam, rijen]) => {
+        const perSeizoen: Record<string, SpelerStat[]> = {};
+        rijen.forEach(s => {
+          const szn = seizoenVanWedstrijd({ seizoen: s.wedstrijden?.seizoen, datum: s.wedstrijden?.datum });
+          (perSeizoen[szn] ||= []).push(s);
+        });
+        const seizoenen = Object.entries(perSeizoen)
+          .map(([szn, r]) => ({ seizoen: szn, ...aggregeerStats(r)[0] }))
+          .filter(r => r.aanwezig > 0)
+          .sort((a, b) => b.seizoen.localeCompare(a.seizoen));
+        return { speler_naam: naam, totaal: aggregeerStats(rijen)[0], seizoenen };
+      })
+      .filter(c => c.totaal && c.totaal.aanwezig > 0)
+      .sort((a, b) => b.totaal.doelpunten - a.totaal.doelpunten || b.totaal.aanwezig - a.totaal.aanwezig);
+  }, [rawStats]);
+
+  return { stats, allTime, loading, error, refetch: loadStats };
 };
+
+export interface SpelerCarriere {
+  speler_naam: string;
+  totaal: AggregatedStats;
+  seizoenen: (AggregatedStats & { seizoen: string })[];
+}
 
 // Hook: gefilterde stats op wedstrijdtype (voor DetailedStats)
 export const useFilteredStats = (filter: 'all' | 'competitie' | 'beker') => {
@@ -152,21 +181,27 @@ export const useSpelerForm = (spelerNaam: string) => {
 // Hook: goals-per-wedstrijd van één speler (enkel gespeelde, niet-forfait matchen).
 // Gebruikt voor badges zoals hat-trick / manita.
 export const useSpelerMatchGoals = (spelerNaam: string) => {
-  const [goals, setGoals] = useState<number[]>([]);
+  const { seizoen } = useSeizoen();
+  const [rijen, setRijen] = useState<any[]>([]);
 
   useEffect(() => {
     if (!spelerNaam) return;
     (async () => {
       const { data } = await supabase
         .from('speler_stats')
-        .select('doelpunten, wedstrijden(datum, uitslag, forfait)')
+        .select('doelpunten, wedstrijden(datum, uitslag, forfait, seizoen, type)')
         .eq('speler_naam', spelerNaam);
-      const played = (data || []).filter(
-        (r: any) => r.wedstrijden && isGespeeld(r.wedstrijden.datum, r.wedstrijden.uitslag) && !r.wedstrijden.forfait
-      );
-      setGoals(played.map((r: any) => r.doelpunten || 0));
+      setRijen(data || []);
     })();
   }, [spelerNaam]);
+
+  // Alleen het geselecteerde seizoen: de onderscheidingen gaan over dit seizoen.
+  const goals = useMemo(() => rijen
+    .filter((r: any) =>
+      r.wedstrijden && isGespeeld(r.wedstrijden.datum, r.wedstrijden.uitslag) && !r.wedstrijden.forfait &&
+      teltVoorStats(r.wedstrijden.type) &&
+      seizoenVanWedstrijd({ seizoen: r.wedstrijden.seizoen, datum: r.wedstrijden.datum }) === seizoen)
+    .map((r: any) => r.doelpunten || 0), [rijen, seizoen]);
 
   return goals;
 };

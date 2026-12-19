@@ -1,10 +1,11 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, type CSSProperties } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowLeft, Star, Edit2, Check, X, Shield, Target, Flag, Calendar, TrendingUp, Award } from 'lucide-react';
+import { ArrowLeft, Star, Edit2, Check, X, Shield, Target, Flag, Calendar, TrendingUp, Award, Clock } from 'lucide-react';
 import { toast } from 'sonner';
 import { useProfiles, useReviews, useUpdateProfile } from '../hooks/useProfiles';
-import { useStats, useSpelerForm, useSpelerMatchGoals } from '../hooks/useStats';
+import { useStats, useSpelerForm, useSpelerMatchGoals, SpelerCarriere } from '../hooks/useStats';
+import { useSeizoen } from '../hooks/useSeizoen';
 import { useWedstrijden } from '../hooks/useWedstrijden';
 import { isGespeeld } from '../lib/types';
 import { useAuth } from '../hooks/useAuth';
@@ -165,15 +166,100 @@ const SpelerBadges = ({ stats, spelerNaam, totalPlayed, matchGoals, form }: {
   );
 };
 
+// All-time overzicht: carrièretotalen + uitsplitsing per seizoen
+const AllTimeKaart = ({ carriere, plaats, huidigSeizoen }: {
+  carriere: SpelerCarriere; plaats: number; huidigSeizoen: string;
+}) => {
+  const t = carriere.totaal;
+  const perMatch = t.aanwezig > 0 ? (t.doelpunten / t.aanwezig).toFixed(2) : '0.00';
+  const heeftCorners = carriere.seizoenen.some(s => s.corner > 0);
+  const heeftPenalties = carriere.seizoenen.some(s => s.penalty > 0);
+  const cel: CSSProperties = { padding: '8px 6px', textAlign: 'right', fontVariantNumeric: 'tabular-nums' };
+  const kop: CSSProperties = { ...cel, fontFamily: 'var(--font-cond)', fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--color-text-tertiary)', fontWeight: 600 };
+
+  return (
+    <div className="card" style={{ marginTop: 'var(--spacing-lg)' }}>
+      <div className="card-header" style={{ marginBottom: 'var(--spacing-sm)' }}>
+        <h3 className="card-title" style={{ fontSize: '1rem' }}>
+          <Clock size={18} /> All-time
+        </h3>
+        {t.doelpunten > 0 && (
+          <span style={{ fontSize: '0.8rem', color: plaats <= 3 ? 'var(--color-primary)' : 'var(--color-text-secondary)', fontWeight: 600 }}>
+            #{plaats} topschutter aller tijden
+          </span>
+        )}
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 'var(--spacing-sm)', padding: 'var(--spacing-sm) 0 var(--spacing-md)' }}>
+        {[
+          { label: carriere.seizoenen.length === 1 ? 'Seizoen' : 'Seizoenen', value: carriere.seizoenen.length },
+          { label: 'Matchen', value: t.aanwezig },
+          { label: 'Goals', value: t.doelpunten, accent: true },
+          { label: 'Per match', value: perMatch },
+        ].map(item => (
+          <div key={item.label}>
+            <div className="kicker" style={{ fontSize: '0.65rem' }}>{item.label}</div>
+            <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 'clamp(1.4rem, 6vw, 2rem)', lineHeight: 1.05, color: item.accent ? 'var(--color-primary)' : 'var(--color-text-primary)', fontVariantNumeric: 'tabular-nums' }}>
+              {item.value}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div style={{ overflowX: 'auto' }}>
+        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem' }}>
+          <thead>
+            <tr style={{ borderBottom: '2px solid var(--color-text-primary)' }}>
+              <th style={{ ...kop, textAlign: 'left' }}>Seizoen</th>
+              <th style={kop}>Matchen</th>
+              <th style={kop}>Goals</th>
+              {heeftCorners && <th style={kop}>Corners</th>}
+              {heeftPenalties && <th style={kop}>Pen.</th>}
+            </tr>
+          </thead>
+          <tbody>
+            {carriere.seizoenen.map(s => {
+              const isHuidig = s.seizoen === huidigSeizoen;
+              return (
+                <tr key={s.seizoen} style={{ borderBottom: '1px solid var(--color-line, var(--color-border))', fontWeight: isHuidig ? 700 : 400 }}>
+                  <td style={{ ...cel, textAlign: 'left', fontFamily: 'var(--font-cond)', textTransform: 'uppercase', letterSpacing: '0.04em', color: isHuidig ? 'var(--color-primary)' : 'var(--color-text-primary)' }}>
+                    {s.seizoen.replace('-', '–')}
+                  </td>
+                  <td style={cel}>{s.aanwezig}</td>
+                  <td style={{ ...cel, color: s.doelpunten > 0 ? 'var(--color-text-primary)' : 'var(--color-text-tertiary)' }}>{s.doelpunten}</td>
+                  {heeftCorners && <td style={cel}>{s.corner}</td>}
+                  {heeftPenalties && <td style={cel}>{s.penalty}</td>}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <div style={{ fontSize: '0.7rem', color: 'var(--color-text-tertiary)', marginTop: 'var(--spacing-sm)' }}>
+        Oudere seizoenen zijn deels onvolledig (selecties niet altijd bijgehouden).
+      </div>
+    </div>
+  );
+};
+
 export const SpelerProfielPage = () => {
   const { naam } = useParams<{ naam: string }>();
   const navigate = useNavigate();
   const { user, profile: authProfile, refreshProfile } = useAuth();
   const { profiles } = useProfiles();
-  const { stats } = useStats();
+  const { stats, allTime } = useStats();
+  const { seizoen } = useSeizoen();
   const { updateProfile } = useUpdateProfile();
 
-  const spelerNaam = naam ? naam.charAt(0).toUpperCase() + naam.slice(1) : '';
+  // De URL bevat de naam in kleine letters; zoek de juiste schrijfwijze op
+  // (bv. 'Emile V.'), anders eerste letter als hoofdletter.
+  const bekendeNaam = naam
+    ? [...stats.map(s => s.speler_naam), ...allTime.map(c => c.speler_naam)]
+        .find(n => n.toLowerCase() === naam.toLowerCase())
+    : undefined;
+  const spelerNaam = bekendeNaam ?? (naam ? naam.charAt(0).toUpperCase() + naam.slice(1) : '');
+  const carriereIndex = allTime.findIndex(c => c.speler_naam === spelerNaam);
+  const carriere = carriereIndex >= 0 ? allTime[carriereIndex] : undefined;
 
   const profile = profiles.find((p: any) => p.speler_naam?.toLowerCase() === naam);
   const stat = stats.find((s: any) => s.speler_naam === spelerNaam);
@@ -413,6 +499,9 @@ export const SpelerProfielPage = () => {
 
         {/* Beste seizoen prestatie */}
         {stat && <SpelerBadges stats={stats} spelerNaam={spelerNaam} totalPlayed={totalPlayed} matchGoals={matchGoals} form={form} />}
+
+        {/* All-time: carrière over alle seizoenen */}
+        {carriere && <AllTimeKaart carriere={carriere} plaats={carriereIndex + 1} huidigSeizoen={seizoen} />}
 
         {/* Reviews sectie */}
         <div className="card" style={{ marginTop: 'var(--spacing-lg)' }}>
